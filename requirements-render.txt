@@ -1,0 +1,9 @@
+# Slim production dependencies for Render (the API runs fine without the optional extras)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+# optional extras - uncomment only if you use them:
+# numpy
+# scikit-learn
+# joblib
+# anthropic
+# redis

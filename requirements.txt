@@ -1,0 +1,8 @@
+fastapi>=0.110
+redis            # optional: shared cache / rate limits across workers
+uvicorn[standard]>=0.29
+numpy
+scikit-learn      # optional: ML anomaly model
+joblib            # optional
+anthropic         # optional: LLM analyst / triage
+geoip2            # optional: MaxMind GeoLite2 lookups

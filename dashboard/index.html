@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BankShield SOC</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mu:#667085;--bd:#e3e6eb;--ac:#2563eb;--low:#667085;--medium:#b7791f;--high:#dd6b20;--critical:#c53030}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--tx:#e8ebf0;--mu:#8b95a5;--bd:#262c36;--ac:#6ea0ff;--medium:#ecc94b;--high:#f6993f;--critical:#fc8181}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,sans-serif;padding:12px}
+h1{font-size:18px;margin:0 0 10px}h2{font-size:14px;margin:0 0 8px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px;overflow-x:auto}
+.n{font-size:24px;font-weight:600}.mu{color:var(--mu)}
+.sev{font-weight:600;text-transform:uppercase;font-size:11px}
+.low{color:var(--low)}.medium{color:var(--medium)}.high{color:var(--high)}.critical{color:var(--critical)}
+table{width:100%;border-collapse:collapse;min-width:520px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{color:var(--mu);font-weight:500}
+button{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:5px 10px;margin-right:4px}button.g{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+tr.i{cursor:pointer}pre{white-space:pre-wrap;margin:6px 0;font-size:12px}.tag{display:inline-block;border:1px solid var(--bd);border-radius:5px;padding:0 6px;margin:1px;font-size:12px}
+</style></head><body>
+<h1>BankShield SOC <span class="mu" id="st"></span></h1>
+<div class="grid" id="stats"></div>
+<div class="card"><h2>Incidents <span class="mu">(tap one to trace the source)</span></h2><table id="inc"></table></div>
+<div class="card" id="trace" hidden></div>
+<div class="card"><h2>Pending analyst actions</h2><table id="act"></table></div>
+<div class="card"><h2>Live findings</h2><table id="fnd"></table></div>
+<script src="config.js"></script>
+<script>
+let API=(window.SHIELD_API||sessionStorage.getItem('api')||'').replace(/\/+$/,'');
+if(!API&&/\.vercel\.app$/.test(location.hostname)){API=(prompt('Backend URL, e.g. https://bankshield-api.onrender.com')||'').trim().replace(/\/+$/,'');sessionStorage.setItem('api',API)}
+let T=sessionStorage.getItem('t')||prompt('Admin token')||'';sessionStorage.setItem('t',T);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when=t=>t?new Date(t*1000).toLocaleString():'';
+async function api(p,m='GET'){const r=await fetch(API+'/api/v1/'+p,{method:m,headers:{'X-Admin-Token':T}});
+  if(r.status==401){sessionStorage.removeItem('t');document.getElementById('st').textContent='unauthorised - reload';throw 0}return r.json()}
+const sev=s=>`<span class="sev ${esc(s)}">${esc(s)}</span>`;
+async function act(id,op){await api(`actions/${id}/${op}`,'POST');load()}
+async function trace(id){const p=await api('trace/'+encodeURIComponent(id)),r=await api(`incidents/${encodeURIComponent(id)}/report`),el=document.getElementById('trace');
+  el.hidden=false;el.innerHTML=`<h2>Source trace ${esc(p.id)} ${sev(p.severity)} <span class="mu">confidence ${esc(p.confidence)}</span></h2>
+  <div>Kill chain: ${p.kill_chain.map(s=>`<span class="tag">${esc(s)}</span>`).join('&rarr;')}</div>
+  <div>Origin: ${esc(p.origin.top_country||'?')} / ${esc(p.origin.top_asn||'?')} ${p.origin.masked?'<span class="tag">anonymised path</span>':''}</div>
+  <h2 style="margin-top:10px">Source IPs</h2><table><tr><th>IP<th>Where<th>Network<th>Type<th>First seen<th>Findings</tr>${p.sources.map(s=>`<tr><td>${esc(s.ip)}<td>${esc(s.city)} ${esc(s.country)}<td>${esc(s.asn)} ${esc(s.org)}<td>${esc(s.tor?'tor':s.type)}<td>${when(s.first_seen)}<td>${s.findings}</tr>`).join('')}</table>
+  <h2 style="margin-top:10px">Linked entities</h2>
+  <div>Accounts: ${p.entities.users.map(u=>`<span class="tag">${esc(u)}</span>`).join('')||'-'}</div>
+  <div>Devices: ${p.entities.devices.map(u=>`<span class="tag">${esc(u)}</span>`).join('')||'-'}</div>
+  <div>Beneficiaries: ${p.entities.beneficiaries.map(u=>`<span class="tag">${esc(u)}</span>`).join('')||'-'}</div>
+  <h2 style="margin-top:10px">Techniques</h2><table><tr><th>Rule<th>ATT&amp;CK<th>Stage<th>#</tr>${p.techniques.map(t=>`<tr><td>${esc(t.rule)}<td>${esc(t.mitre)}<td>${esc(t.stage)}<td>${t.count}</tr>`).join('')}</table>
+  <h2 style="margin-top:10px">Signals &amp; next steps</h2><pre>${esc(p.signals.concat(p.pivots).map(x=>'- '+x).join('\n'))}</pre>
+  <h2>Analyst report</h2><pre>${esc(r.report)}</pre>
+  <button class="g" onclick="this.parentNode.hidden=true">Close</button>`;el.scrollIntoView({behavior:'smooth'})}
+async function load(){try{
+  const [s,i,a,f]=await Promise.all([api('stats'),api('incidents'),api('actions'),api('findings?limit=40')]);
+  document.getElementById('st').textContent='live - audit chain '+(s.audit.ok?'intact':'BROKEN');
+  document.getElementById('stats').innerHTML=[['Events',s.events],['Findings',s.findings],['Incidents',s.incidents],['Pending actions',s.pending],['Blocked IPs',s.blocked_ips]].map(([k,v])=>`<div class="card"><div class="mu">${k}</div><div class="n">${v}</div></div>`).join('');
+  document.getElementById('inc').innerHTML='<tr><th>ID<th>Severity<th>IPs<th>Accounts<th>Rules<th>Last seen</tr>'+i.map(x=>`<tr class="i" onclick="trace('${esc(x.id)}')"><td>${esc(x.id)}<td>${sev(x.severity)}<td>${esc(x.ips.join(', '))}<td>${x.users.length}<td>${x.rules.length}<td>${when(x.last)}</tr>`).join('');
+  document.getElementById('act').innerHTML='<tr><th>Action<th>Target<th>Reason<th></tr>'+a.filter(x=>x.status=='pending_approval').map(x=>`<tr><td>${esc(x.kind)}<td>${esc(x.target)}<td>${esc(x.reason)}<td><button onclick="act(${x.id},'approve')">Confirm</button><button class="g" onclick="act(${x.id},'release')">Release</button></tr>`).join('');
+  document.getElementById('fnd').innerHTML='<tr><th>Time<th>Sev<th>Agent<th>Rule<th>Source<th>Account<th>Detail</tr>'+f.map(x=>`<tr><td>${when(x.ts)}<td>${sev(x.severity)}<td>${esc(x.agent)}<td>${esc(x.rule)}<td>${esc(x.ip)}<td>${esc(x.user_id)}<td>${esc(x.message)}</tr>`).join('')}catch(e){if(e!==0)document.getElementById('st').textContent='cannot reach API - wrong URL, CORS, or the free server is waking up (~1 min)'}}
+load();setInterval(load,4000);
+</script></body></html>

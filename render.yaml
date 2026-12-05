@@ -1,0 +1,18 @@
+# Render Blueprint: New > Blueprint > pick this repo. Free plan = demo/portfolio use (see README: Deployment).
+services:
+  - type: web
+    name: bankshield-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SHIELD_API_KEY
+        generateValue: true
+      - key: SHIELD_ADMIN_TOKEN
+        generateValue: true
+      - key: SHIELD_CORS_ORIGINS
+        sync: false          # you will be prompted: paste your Vercel URL, e.g. https://bankshield-xyz.vercel.app

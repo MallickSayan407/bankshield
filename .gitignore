@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.db
+*.db-wal
+*.db-shm
+alerts.jsonl
+model.joblib
+GeoLite2-*.mmdb

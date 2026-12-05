@@ -1,0 +1,5 @@
+{
+  "192.0.2.0/24":    {"country": "IN", "city": "Mumbai",    "lat": 19.076, "lon": 72.877, "asn": "AS64502", "org": "Example Broadband (sample)", "type": "residential"},
+  "198.51.100.0/24": {"country": "US", "city": "Ashburn",   "lat": 39.043, "lon": -77.487, "asn": "AS64501", "org": "Example Hosting (sample)", "type": "datacenter"},
+  "203.0.113.0/24":  {"country": "NL", "city": "Amsterdam", "lat": 52.370, "lon": 4.895,  "asn": "AS64500", "org": "Example VPN Ltd (sample)", "type": "vpn"}
+}

@@ -1,0 +1,2 @@
+# sample Tor exit list (replace with the live list from check.torproject.org in production)
+203.0.113.77
